@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Strategy Runners</title>
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <link rel="stylesheet" href="css/StrategyRunner.css?v=20261215-1">
+  <link rel="stylesheet" href="css/app.css">
+  <script src="js/config.js?v=20261217-1"></script>
+  <script src="js/app.js?v=20261210-1"></script>
+</head>
+<body>
+<header><h1>Strategy Runners</h1></header>
+<main>
+  <div id="status" role="status" aria-live="polite"></div>
+  <section class="panel">
+    <div class="toolbar toolbar-spread">
+      <h2 class="heading-flush">Available Strategy Runners</h2>
+      <span id="runnerCount" class="muted" role="status"></span>
+    </div>
+    <div class="runner-toolbar space-top-14">
+      <div class="field"><label for="runnerSearch">Search runners</label><input id="runnerSearch" type="search" placeholder="Name, username or rule"></div>
+      <button id="newRunnerBtn" type="button" aria-controls="runnerEditorPanel" aria-expanded="false">New Strategy Runner</button>
+      <button id="refreshRunnersBtn" type="button">Refresh list</button>
+    </div>
+    <p class="muted">Select shows the portfolio. Edit loads the saved runner into the form. Run executes the saved runner; unsaved form changes are excluded.</p>
+    <div class="table-wrap">
+      <table>
+        <caption class="sr-only">Strategy Runners</caption>
+        <thead><tr id="runnerHeader"></tr></thead>
+        <tbody id="runnerRows"></tbody>
+      </table>
+    </div>
+  </section>
+  <section id="runnerEditorPanel" class="panel" aria-labelledby="runnerFormTitle" hidden>
+    <h2 id="runnerFormTitle">New Strategy Runner</h2>
+    <form id="runnerForm">
+      <fieldset id="runnerFormFields">
+        <input id="editRunnerId" type="hidden">
+        <div class="grid">
+          <div class="field"><label for="edit_username">Username *</label><input id="edit_username" type="text" required></div>
+          <div class="field"><label for="edit_name">Name *</label><input id="edit_name" type="text" required></div>
+          <div class="field"><label for="edit_ruleName">Rule name</label><input id="edit_ruleName" type="text" ></div>
+          <div class="field"><label for="edit_tickerListName">Ticker List</label><select id="edit_tickerListName" aria-describedby="tickerListStatus"><option value="">Loading ticker lists...</option></select><span id="tickerListStatus" class="muted" role="status"></span></div>
+          <div class="field"><label for="edit_initialFund">Initial fund</label><input id="edit_initialFund" type="number" min="0" step="0.0001"></div>
+          <div class="field"><label for="edit_startDate">Start date</label><input id="edit_startDate" type="date" ></div>
+          <div class="field"><label for="edit_rebalanceValue">DoM/DoW</label><input id="edit_rebalanceValue" type="number" min="1" max="31" step="1"></div>
+          <div class="field"><label for="edit_noOfStocks">No. of stocks</label><input id="edit_noOfStocks" type="number" min="1" step="1"></div>
+          <div class="field"><label for="edit_rebalancePeriod">Rebalance period</label><select id="edit_rebalancePeriod"><option value="">Select period</option><option value="MONTHLY">Monthly</option><option value="WEEKLY">Weekly</option></select></div>
+        </div>
+        <p class="muted">Monthly value: day 1–31. Weekly value: Sunday = 1 through Saturday = 7. Rule, period and value are required to run.</p>
+        <div class="toolbar space-top-14"><button id="saveRunnerBtn" class="primary" type="submit">Create Strategy Runner</button><button id="clearRunnerBtn" type="button">Clear form</button></div>
+      </fieldset>
+    </form>
+  </section>
+  <section class="panel" aria-labelledby="stockChartTitle">
+    <h2 id="stockChartTitle">Stock Chart</h2>
+    <form id="stockChartForm">
+      <div class="grid">
+        <div class="field"><label for="chartTicker">Stock tickers</label><input id="chartTicker" list="chartTickers" placeholder="e.g. INFY, TCS" required autocomplete="off"><datalist id="chartTickers"></datalist></div>
+        <div class="field"><label for="chartStart">Start date</label><input id="chartStart" type="date" required></div>
+        <div class="field"><label for="chartEnd">End date</label><input id="chartEnd" type="date" required></div>
+      </div>
+      <div id="chartFieldOptions" class="stock-chart-fields"></div>
+      <div class="toolbar space-top-14"><button id="drawStockChart" class="primary" type="submit">Draw chart</button></div>
+    </form>
+    <p id="stockChartStatus" role="status" aria-live="polite">Separate tickers with commas. Choose dates and one or more fields.</p>
+    <div id="stockChartContainer" class="stock-chart-container" hidden><canvas id="stockChart" role="img" aria-label="Selected stock fields over time"></canvas></div>
+  </section>
+  <section id="portfolioPanel" class="panel" aria-labelledby="portfolioTitle">
+    <div class="toolbar toolbar-spread">
+      <h2 id="portfolioTitle" class="heading-flush">Strategy Portfolio</h2>
+      <button id="refreshPortfolioBtn" type="button" disabled>Refresh portfolio</button>
+    </div>
+    <p id="selectedRunner" class="muted">Select a runner from the table above.</p>
+    <div class="strategy-tabs" role="tablist" aria-label="Strategy results">
+      <button id="strategyBalancesTab" type="button" role="tab" aria-selected="true" aria-controls="strategyBalancesTabPanel" tabindex="0">Strategy Portfolio Balance</button>
+      <button id="strategyPortfolioTab" type="button" role="tab" aria-selected="false" aria-controls="strategyPortfolioTabPanel" tabindex="-1">Strategy Portfolio</button>
+      <button id="strategyTradesTab" type="button" role="tab" aria-selected="false" aria-controls="strategyTradesTabPanel" tabindex="-1">Strategy Trades</button>
+    </div>
+    <div id="strategyBalancesTabPanel" role="tabpanel" aria-labelledby="strategyBalancesTab">
+      <section class="strategy-result-section" aria-labelledby="portfolioBalanceTitle">
+        <div class="balance-section-heading">
+          <h3 id="portfolioBalanceTitle">Strategy Portfolio Balance</h3>
+        </div>
+        <div class="table-wrap space-top-14"><table><caption class="sr-only">All balance records for the selected Strategy Runner</caption>
+          <thead><tr id="balanceHeader"></tr></thead><tbody id="balanceRows"><tr><td colspan="7" class="empty">Select a runner to load balances.</td></tr></tbody>
+        </table></div>
+      </section>
+    </div>
+    <div id="strategyPortfolioTabPanel" role="tabpanel" aria-labelledby="strategyPortfolioTab" hidden>
+      <section class="strategy-result-section" aria-labelledby="portfolioHoldingsTitle"><h3 id="portfolioHoldingsTitle">Strategy Portfolio</h3>
+    <section class="portfolio-value" aria-labelledby="portfolioValueLabel">
+      <label id="portfolioValueLabel" for="portfolioValue">Portfolio Value</label>
+      <output id="portfolioValue" aria-live="polite" aria-describedby="portfolioValueNote">—</output>
+      <span id="portfolioValueNote" class="muted"></span>
+    </section>
+    <div class="portfolio-column-controls">
+      <div class="column-controls-heading">
+        <button id="togglePortfolioColumnsBtn" type="button" aria-expanded="false" aria-controls="portfolioColumnSettings">Columns</button>
+      </div>
+      <div id="portfolioColumnSettings" class="column-settings" role="group" aria-label="Portfolio column settings" hidden>
+        <div class="toolbar"><button id="allPortfolioColumnsBtn" type="button">Select All</button><button id="defaultPortfolioColumnsBtn" type="button">Default Columns</button></div>
+        <div id="portfolioColumnOptions" class="column-options" role="group" aria-label="Portfolio columns"></div>
+      </div>
+    </div>
+    <p id="portfolioPriceStatus" class="muted" role="status"></p>
+    <div class="table-wrap space-top-14">
+      <table>
+        <caption class="sr-only">Portfolio rows for the selected Strategy Runner</caption>
+        <thead><tr id="portfolioHeader"></tr></thead>
+        <tbody id="portfolioRows"><tr><td colspan="7" class="empty">No runner selected.</td></tr></tbody>
+      </table>
+    </div>      </section>
+    </div>
+    <div id="strategyTradesTabPanel" role="tabpanel" aria-labelledby="strategyTradesTab" hidden>
+      <div class="toolbar toolbar-spread"><h3>Strategy Trades</h3><button id="refreshTradesBtn" type="button" disabled>Refresh trades</button></div>
+      <p class="muted">All trades for the selected Strategy Runner, across all trade dates.</p>
+      <span id="tradeCount" class="muted" role="status"></span>
+      <div class="table-wrap space-top-14"><table><caption class="sr-only">All trades for the selected Strategy Runner</caption>
+        <thead><tr id="tradeHeader"></tr></thead><tbody id="tradeRows"><tr><td colspan="7" class="empty">Select a runner to load trades.</td></tr></tbody>
+      </table></div>
+    </div>
+  </section>
+</main>
+<script src="js/StrategyRunner.js?v=20261217-1"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+<script src="js/strategyChart.js?v=20261217-2"></script>
+</body>
+</html>

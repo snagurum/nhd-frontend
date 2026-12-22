@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JobRunner Editor</title>
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <link rel="stylesheet" href="css/jobRunner.css">
+  <link rel="stylesheet" href="css/app.css">
+  <script src="js/config.js"></script>
+  <script src="js/app.js?v=20261210-1"></script>
+</head>
+<body>
+<header><h1>JobRunner Editor</h1></header>
+<main>
+  <div id="status" role="status" aria-live="polite"></div>
+
+  <section class="panel">
+    <h2>Find or create a JobRunner</h2>
+    <div class="toolbar">
+      <div class="field lookup-field">
+        <label for="jobSearch">Search JobRunners</label>
+        <input id="jobSearch" type="search" aria-controls="jobRunnerRows" placeholder="Name, ticker list or description">
+      </div>
+      <button id="newBtn" type="button" aria-expanded="false" aria-controls="jobRunnerEditor">New JobRunner</button>
+      <button id="refreshBtn" type="button">Refresh list</button>
+      <span class="muted">Select Edit to open a JobRunner.</span>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="toolbar toolbar-spread">
+      <h2 class="heading-flush">Existing JobRunners</h2>
+      <span id="listCount" aria-live="polite" class="muted"></span>
+    </div>
+    <p class="muted">Run uses the saved JobRunner. Leave tickers blank to use its configured ticker list; leave the date blank to use backend defaults.</p>
+    <div class="table-wrap space-top-14">
+      <table>
+        <thead><tr><th scope="col"><button type="button" id="sortJobName" aria-label="Sort Name ascending">Name ↕</button></th><th>Ticker List</th><th>Description</th><th>From date (optional)</th><th>Tickers (optional)</th><th>Actions</th></tr></thead>
+        <tbody id="jobRunnerRows"><tr><td colspan="6" class="empty">Loading JobRunners...</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <div id="jobRunnerEditor" aria-labelledby="jobRunnerDetailsTitle" hidden>
+  <section class="panel">
+    <h2 id="jobRunnerDetailsTitle">JobRunner details</h2>
+    <input type="hidden" id="jobRunnerId">
+    <div class="grid">
+      <div class="field"><label for="name">Name <span class="required">*</span></label><input id="name" maxlength="255" required placeholder="JobRunner name"></div>
+      <div class="field"><label for="tickerListName">Ticker List <span class="required">*</span></label><select id="tickerListName" required><option value="">Loading ticker lists...</option></select></div>
+      <div class="field field-full"><label for="description">Description</label><textarea id="description" placeholder="Describe what this JobRunner does"></textarea></div>
+      <div class="field field-full">
+        <label for="rules">Rules <span class="required">*</span></label>
+        <textarea id="rules" class="code" required spellcheck="false" placeholder="Enter JobRunner rules..."></textarea>
+        <span class="muted">Rules are sent to the backend as a single text field.</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="toolbar">
+      <button id="saveBtn" class="primary" type="button">Create JobRunner</button>
+      <button id="previewBtn" type="button">Preview JSON</button>
+      <button id="clearBtn" type="button">Clear form</button>
+      <span class="muted">New records use POST; existing records use PUT.</span>
+    </div>
+    <div id="previewWrap" class="json-preview">
+      <label for="jsonPreview">Request JSON</label>
+      <textarea id="jsonPreview" class="code" readonly></textarea>
+      <div class="toolbar space-top-8"><button id="copyBtn" type="button">Copy JSON</button></div>
+    </div>
+  </section>
+
+
+  </div>
+</main>
+
+<script src="js/jobRunner.js?v=20261222-1"></script>
+</body>
+</html>

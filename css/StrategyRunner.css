@@ -1,0 +1,67 @@
+@import url("jobRunner.css");
+main { max-width: 1600px; }
+#runnerSearch { min-width: 240px; }
+.runner-selected { background: #eaf3ff; }
+.numeric { text-align: right; font-variant-numeric: tabular-nums; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+#runnerFormFields { border: 0; margin: 0; padding: 0; min-width: 0; }
+.runner-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+.runner-toolbar { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.runner-toolbar > button { white-space: nowrap; }
+@media (max-width: 720px) {
+  .runner-toolbar > .field { width: 100%; }
+  .runner-toolbar #runnerSearch { min-width: 0; }
+}
+
+
+.column-sort { margin-left: 8px; padding: 3px 8px; font-size: .9rem; vertical-align: middle; }
+.column-sort:focus-visible { outline: 2px solid #1769aa; outline-offset: 2px; }
+
+.portfolio-column-controls { margin: 18px 0; }
+.portfolio-column-controls h3 { margin: 0; font-size: 1rem; }
+.column-options { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 14px; }
+.column-options label { display: inline-flex; align-items: center; gap: 6px; font-weight: 400; white-space: nowrap; }
+.column-options input { width: auto; }
+
+.portfolio-value { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 16px 0 20px; }
+.portfolio-value output { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.portfolio-value .muted { text-align: center; }
+
+.strategy-tabs { display: flex; gap: 8px; border-bottom: 1px solid #dfe4ec; margin: 16px 0; padding-bottom: 10px; }
+.strategy-tabs [aria-selected="true"] { background: #1769aa; color: white; }
+.strategy-result-section { border-top: 1px solid #dfe4ec; margin-top: 22px; padding-top: 18px; }
+.strategy-result-section h3 { margin: 0 0 12px; font-size: 1.05rem; }
+[role="tabpanel"][hidden] { display: none; }
+
+.balance-section-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; }
+.balance-section-heading h3 { margin: 0; }
+#runnerEditorPanel[hidden] { display: none; }
+
+#balanceRows tr { cursor: pointer; }
+#balanceRows tr.balance-selected { background: #eaf3ff; box-shadow: inset 4px 0 #1769aa; }
+#balanceRows tr.balance-selected:hover { background: #dcecff; }
+
+#portfolioPanel th, #portfolioPanel td { padding: 5px 8px; }
+#balanceRows tr:focus-visible { outline: 2px solid #1769aa; outline-offset: -2px; }
+
+.portfolio-column-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; }
+.portfolio-column-controls h3, .portfolio-column-controls > .toolbar { flex: 0 0 auto; }
+.portfolio-column-controls .column-options { margin-top: 0; gap: 8px 12px; }
+.portfolio-column-controls button { white-space: nowrap; }
+
+.column-controls-heading, .column-settings { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 12px; }
+.column-controls-heading { flex: 0 0 auto; }
+.strategy-result-section .portfolio-column-controls h3 { margin: 0; line-height: 1.2; }
+.portfolio-column-controls .toolbar { align-items: center; }
+.portfolio-column-controls .column-options { align-items: center; }
+.column-settings[hidden] { display: none; }
+
+#portfolioValue.portfolio-value-partial { color: #b42318; }
+
+.stock-chart-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 16px; }
+.stock-chart-fields fieldset { border: 1px solid #cbd5e1; border-radius: 6px; padding: 12px; }
+.stock-chart-fields label { display: inline-flex; align-items: center; gap: 4px; margin: 5px 14px 5px 0; }
+.stock-chart-fields input[type="checkbox"] { width: auto; margin: 0; }
+.stock-chart-container { position: relative; height: 460px; width: 100%; }

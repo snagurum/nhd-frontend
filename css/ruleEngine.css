@@ -1,0 +1,46 @@
+:root { font-family: system-ui, -apple-system, Segoe UI, sans-serif; color: #202733; background: #f4f6f9; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+header { background: #172b4d; color: white; padding: 18px 24px; }
+header h1 { margin: 0; font-size: 1.35rem; }
+main { max-width: 1100px; margin: 24px auto; padding: 0 16px 40px; }
+.panel { background: white; border: 1px solid #dfe4ec; border-radius: 10px; padding: 20px; margin-bottom: 18px; box-shadow: 0 2px 5px #182b4d0a; }
+h2 { font-size: 1.05rem; margin: 0 0 16px; }
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+label { font-size: .9rem; font-weight: 650; }
+input, select, textarea { width: 100%; border: 1px solid #c7ced9; border-radius: 6px; padding: 9px 10px; font: inherit; background: white; }
+textarea { resize: vertical; min-height: 74px; }
+textarea.code { min-height: 230px; font: 13px/1.45 ui-monospace, SFMono-Regular, Consolas, monospace; tab-size: 2; }
+.toolbar { display: flex; gap: 9px; flex-wrap: wrap; align-items: center; }
+button { border: 0; border-radius: 6px; padding: 10px 14px; font: inherit; font-weight: 650; cursor: pointer; background: #e8edf5; color: #172b4d; }
+button.primary { background: #1769aa; color: white; }
+button.danger { background: #fff0f0; color: #a12626; }
+button:disabled { opacity: .55; cursor: wait; }
+.muted { color: #667085; font-size: .88rem; }
+.rule-item { border: 1px solid #dfe4ec; border-radius: 4px; padding: 0; margin: 0; }
+.item-row { display: grid; grid-template-columns: 86px minmax(150px, 1fr) minmax(180px, 1.5fr) minmax(140px, 1fr) 78px; gap: 0; align-items: stretch; }
+.item-number { display:flex; align-items:center; padding: 8px; font-size: .82rem; font-weight: 700; color: #475467; white-space: nowrap; background:#f8fafc; border-right:1px solid #dfe4ec; }
+.item-row input.cell { min-width: 0; border: 0; border-right: 1px solid #dfe4ec; border-radius: 0; padding: 10px; background: #fff; }
+.item-row input.cell:focus { outline: 2px solid #1769aa; outline-offset: -2px; position:relative; z-index:1; }
+.item-row input.value-cell { cursor: text; }
+.item-row input.value-cell:focus { background:#f0f7ff; }
+.remove-item { border-radius:0; padding: 8px; }
+.worksheet-head { display:grid; grid-template-columns:86px minmax(150px,1fr) minmax(180px,1.5fr) minmax(140px,1fr) 78px; background:#eef2f7; border:1px solid #dfe4ec; border-bottom:0; font-size:.78rem; font-weight:700; color:#475467; }
+.worksheet-head span { padding:8px; border-right:1px solid #dfe4ec; }
+.worksheet-head span:last-child { border-right:0; }
+.item-data { display:none; }
+.editor-overlay { display: none; position: fixed; inset: 0; z-index: 1000; background: #10182899; padding: 4vh 16px; overflow-y: auto; }
+.editor-dialog { background: white; border-radius: 12px; max-width: 1000px; margin: 0 auto; padding: 20px; box-shadow: 0 20px 60px #0003; }
+.editor-dialog textarea { min-height: 55vh; font: 13px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; tab-size: 2; }
+.editor-dialog input { margin-bottom:12px; }
+#editorText.single-line-editor { min-height: 130px; }
+.editor-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.editor-head h2 { margin: 0; }
+#status { display: none; padding: 12px 14px; border-radius: 7px; margin-bottom: 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
+#status.success { display: block; color: #14532d; background: #dcfce7; }
+#status.error { display: block; color: #991b1b; background: #fee2e2; }
+#status.info { display: block; color: #1e40af; background: #dbeafe; }
+details summary { cursor: pointer; font-weight: 650; }
+
+@media (max-width: 720px) { .grid, .api-grid { grid-template-columns: 1fr; } .worksheet-head { display:none; } .item-row { grid-template-columns: 1fr; } .item-number { border-right:0; border-bottom:1px solid #dfe4ec; } .item-row input.cell { border-right:0; border-bottom:1px solid #e7ebf1; } .remove-item { padding:10px; } .editor-dialog textarea { min-height: 45vh; } }

@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NHD Help</title>
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <link rel="stylesheet" href="css/help.css?v=20261210-3">
+  <link rel="stylesheet" href="css/app.css">
+  <script src="js/app.js?v=20261210-1"></script>
+</head>
+<body>
+<header><h1>Help</h1></header>
+<main>
+  <p class="help-intro">Create a strategy, understand its data, and write the rule that selects and rebalances its holdings.</p>
+  <nav class="help-contents" aria-label="Help sections"><a href="#strategy-workflow">1. Create a portfolio and run jobs</a><a href="#stock-models">2. StockPrice and StockStats fields</a><a href="#writing-rules">3. Write a rule</a></nav>
+  <section id="strategy-workflow" class="panel">
+    <h2>1. Create a strategy portfolio and run jobs</h2>
+    <p>A Strategy Runner connects a saved rule, ticker universe, starting capital and rebalance schedule. Running it produces holdings in <code>pf.strategy_portfolio</code>, cash/buy/sell records in <code>pf.strategy_portfolio_balance</code>, and trade history in <code>pf.strategy_trade</code>.</p>
+    <h3>Prepare the data and rule</h3>
+    <ol>
+      <li>Make sure the required ticker list, trading calendar, stock prices and stock statistics exist for the period you will run. Inspect dates and tickers on <a href="stockPrice.html">Stock Price</a> and <a href="stockStats.html">Stock Stats</a>. A ticker needs a valid positive <code>ltp</code> on the rebalance date for the rebalancer to execute its buy or sell.</li>
+      <li>Use <a href="jobRunner.html">Job Runners</a> to execute your configured data-loading/statistics rules when those datasets need updating. The required JobRunner names depend on your saved configuration.</li>
+      <li>Create and save a strategy rule in <a href="ruleEngine.html">Rule Engine</a>. Use the configuration and example in <a href="#writing-rules">section 3</a>. Remember its exact name.</li>
+    </ol>
+    <h3>Create the Strategy Runner</h3>
+    <ol>
+      <li>Open <a href="StrategyRunner.html">Strategy Runners</a> and click <strong>New Strategy Runner</strong>. The form is hidden until you click New or Edit.</li>
+      <li>Enter <strong>Username</strong> and <strong>Name</strong>, then set <strong>Rule name</strong> to the saved rule's exact name and select a <strong>Ticker List</strong>.</li>
+      <li>Enter <strong>Initial fund</strong> and <strong>Start date</strong>. Initial fund is the available capital when no previous strategy balance exists.</li>
+      <li>Set <strong>Rebalance period</strong> to Monthly or Weekly. For Monthly, <strong>Rebalance value</strong> is day 1–31; months without that day have no such scheduled date. For Weekly, Sunday = 1, Monday = 2, through Saturday = 7. Scheduled dates are mapped to the next available trading date.</li>
+      <li>Set <strong>No. of stocks</strong> to the intended size and click <strong>Create Strategy Runner</strong>. The sample rule separately uses <code>topBy(..., 10)</code>; change that count if your intended candidate size differs. Setting No. of stocks alone does not change the sample's hardcoded count.</li>
+    </ol>
+    <h3>Run the saved strategy</h3>
+    <ol>
+      <li>Optionally choose <strong>Run end date</strong> above the runner list. A blank value uses yesterday; an explicit value must not precede the saved start date.</li>
+      <li>Click <strong>Run</strong> on the saved runner row. Run fetches the saved configuration, so save edits first. The endpoint is <code>POST /re/runJob/strategyRunner</code>; the page waits for completion.</li>
+      <li>After completion, click <strong>Select</strong> on the runner if needed, or <strong>Refresh portfolio</strong>. The Strategy Portfolio Balance tab shows all balance records, with the latest available rebalance date selected initially. Its Portfolio Value column stores the sum of quantity × rebalance-date LTP, excluding cash. Click any balance row to open the Strategy Portfolio tab with holdings for exactly the same <code>rebalanceDate</code>.</li>
+      <li><strong>Portfolio Value</strong> sums quantity × date-matched Current Price (<code>ltp</code>) over those displayed holdings. It excludes cash; Balance is shown separately above it. Missing prices prevent a complete valuation. The <strong>Columns</strong> button reveals optional table columns.</li>
+      <li>Open <strong>Strategy Trades</strong> for all trades belonging to the selected runner, across dates.</li>
+    </ol>
+    <aside class="help-note"><strong>Rerunning rebuilds results.</strong> The current strategy execution backend calls <code>deleteStrategyRecords</code> for the runner before processing the requested period. Existing output is cleared and regenerated. A failed or disconnected run can leave incomplete results; inspect processor logs before retrying.</aside>
+    <h3>Run a JobRunner</h3>
+    <p>On <a href="jobRunner.html">Job Runners</a>, create or edit a record with its name, ticker list and comma-separated saved rule names. Save it, then click its row's <strong>Run</strong> button. Optional <strong>From date</strong> and comma-separated <strong>Tickers</strong> override the run inputs; blank tickers use the saved ticker list and a blank date uses backend defaults. Rules execute in the listed order. A JobRunner runs in a background worker: Accepted means submitted, and the page polls its status until success or failure. Another active JobRunner produces a conflict rather than starting a second one.</p>
+    <p>During troubleshooting, check the page status, browser Network response, and processor/portfolio/stocksdata logs. API addresses are centralized in <code>js/config.js</code>; the deployment proxy supplies the backend routing.</p>
+  </section>
+  <section id="stock-models" class="panel">
+    <h2>2. StockPrice and StockStats models</h2>
+    <p>Use the exact camelCase field names below in rule expressions, such as <code>return1yr</code> and <code>dropPercentage</code>. Database column names may use underscores. Both datasets identify a ticker/date pair; dates are local calendar dates, not timestamps.</p>
+    <h3>StockPrice — market prices and trading activity</h3>
+    <p>Stored in <code>nse.stock_price</code>; loaded into the rule context as <code>stockPriceList</code>.</p>
+    <div class="table-wrap"><table><caption>StockPrice fields</caption><thead><tr><th scope="col">Field (rule/API name)</th><th scope="col">Java type</th><th scope="col">Meaning</th></tr></thead><tbody><tr><td><code>id</code></td><td>Integer</td><td>Generated database identifier for this price record.</td></tr>
+<tr><td><code>ticker</code></td><td>String</td><td>Stock symbol, used to join prices, statistics, holdings and trades.</td></tr>
+<tr><td><code>priceDate</code></td><td>LocalDate</td><td>Trading date for these prices (YYYY-MM-DD).</td></tr>
+<tr><td><code>series</code></td><td>String</td><td>Exchange trading series/category, for example EQ.</td></tr>
+<tr><td><code>open</code></td><td>BigDecimal</td><td>Opening traded price for the session.</td></tr>
+<tr><td><code>high</code></td><td>BigDecimal</td><td>Highest traded price during the session.</td></tr>
+<tr><td><code>low</code></td><td>BigDecimal</td><td>Lowest traded price during the session.</td></tr>
+<tr><td><code>prevClose</code></td><td>BigDecimal</td><td>Closing price of the preceding trading session.</td></tr>
+<tr><td><code>close</code></td><td>BigDecimal</td><td>Closing price for this session.</td></tr>
+<tr><td><code>vwap</code></td><td>BigDecimal</td><td>Volume-weighted average traded price for the session.</td></tr>
+<tr><td><code>high52</code></td><td>BigDecimal</td><td>Reported 52-week high price.</td></tr>
+<tr><td><code>low52</code></td><td>BigDecimal</td><td>Reported 52-week low price.</td></tr>
+<tr><td><code>volume</code></td><td>Long</td><td>Total traded quantity/volume reported by the data source.</td></tr>
+<tr><td><code>value</code></td><td>BigDecimal</td><td>Total traded turnover/value reported by the source. Its currency and scale follow the feed.</td></tr>
+<tr><td><code>noOfTrades</code></td><td>Long</td><td>Number of trades reported for the session.</td></tr>
+<tr><td><code>ltp</code></td><td>BigDecimal</td><td>Last traded price. Strategy rebalancing and the portfolio Current Price column use this field for the selected date.</td></tr>
+<tr><td><code>ffmc</code></td><td>Long</td><td>Free-float market capitalization reported by the feed; check the feed for its monetary unit and scale.</td></tr></tbody></table></div>
+    <h3>StockStats — derived statistics</h3>
+    <p>Stored in <code>nse.stock_stats</code>; loaded into the rule context as <code>stockStatsList</code>.</p>
+    <div class="table-wrap"><table><caption>StockStats fields</caption><thead><tr><th scope="col">Field (rule/API name)</th><th scope="col">Java type</th><th scope="col">Meaning</th></tr></thead><tbody><tr><td><code>id</code></td><td>Integer</td><td>Generated database identifier for this statistics record.</td></tr>
+<tr><td><code>ticker</code></td><td>String</td><td>Stock symbol; join to StockPrice using ticker and priceDate.</td></tr>
+<tr><td><code>priceDate</code></td><td>LocalDate</td><td>Date as of which these statistics were calculated (YYYY-MM-DD).</td></tr>
+<tr><td><code>dailyReturn</code></td><td>BigDecimal</td><td>Simple one-session price return, as calculated by the statistics rule.</td></tr>
+<tr><td><code>lnDailyReturn</code></td><td>BigDecimal</td><td>Natural-log one-session return, as calculated by the statistics rule.</td></tr>
+<tr><td><code>dma50</code></td><td>BigDecimal</td><td>50-session moving-average price.</td></tr>
+<tr><td><code>dma200</code></td><td>BigDecimal</td><td>200-session moving-average price.</td></tr>
+<tr><td><code>return1yr</code></td><td>BigDecimal</td><td>Price return over the configured one-year lookback.</td></tr>
+<tr><td><code>return6m</code></td><td>BigDecimal</td><td>Price return over the configured six-month lookback.</td></tr>
+<tr><td><code>return3m</code></td><td>BigDecimal</td><td>Price return over the configured three-month lookback.</td></tr>
+<tr><td><code>return1m</code></td><td>BigDecimal</td><td>Price return over the configured one-month lookback.</td></tr>
+<tr><td><code>stdDev1yr</code></td><td>BigDecimal</td><td>Return standard deviation / volatility measure over the configured one-year window.</td></tr>
+<tr><td><code>stdDev6m</code></td><td>BigDecimal</td><td>Return standard deviation / volatility measure over the configured six-month window.</td></tr>
+<tr><td><code>stdDev3m</code></td><td>BigDecimal</td><td>Return standard deviation / volatility measure over the configured three-month window.</td></tr>
+<tr><td><code>stdDev1m</code></td><td>BigDecimal</td><td>Return standard deviation / volatility measure over the configured one-month window.</td></tr>
+<tr><td><code>rsi14</code></td><td>BigDecimal</td><td>Relative Strength Index using the configured 14-period calculation; conventionally expressed on a 0–100 scale.</td></tr>
+<tr><td><code>rsi7</code></td><td>BigDecimal</td><td>Relative Strength Index using the configured 7-period calculation; conventionally expressed on a 0–100 scale.</td></tr>
+<tr><td><code>r2v1yr</code>, <code>r2v6m</code>, <code>r2v3m</code>, <code>r2v1m</code></td><td>BigDecimal</td><td>Return-to-volatility measure produced by the statistics rule. The chosen return period, volatility denominator and scaling come from that rule.</td></tr>
+<tr><td><code>dropPercentage</code></td><td>BigDecimal</td><td>Percentage drop/drawdown metric produced by the statistics rule. The reference price and lookback come from that rule; the example keeps values strictly below 5.</td></tr></tbody></table></div>
+    <aside class="help-note"><strong>Check the generating statistics rule for formulas and units.</strong> These model classes hold values; they do not define lookback lengths, sample/population standard deviation, annualization, smoothing or percentage scaling. The saved calculation rule determines those details. A filter threshold of <code>7</code> compares against the stored numeric value 7; the rule engine does not automatically convert it to 0.07. Missing values can occur when the source history is insufficient.</aside>
+  </section>
+  <section id="writing-rules" class="panel">
+    <h2>3. Write a rule</h2>
+    <p>The processor evaluates rules using <strong>MVEL</strong>. Each rule item has a Condition, Then value and Else value. Items execute in order: a true condition runs Then; a false condition runs Else when supplied. Actions use semicolons, variables, property access, list literals and <code>if</code> blocks.</p>
+    <h3>Configure the rule in Rule Engine</h3>
+    <ol>
+      <li>Click <strong>New rule</strong>. Give it a unique, recognizable name, such as <code>TOP10_RETURN_STRATEGY</code>, and a type such as <code>STRATEGY</code>. Add a description.</li>
+      <li>For this example, set <strong>Algo Type</strong> to <code>FROM_DATE</code>, and use the following source and destination mappings. Names are case-sensitive.</li>
+    </ol>
+    <dl class="rule-settings"><dt>Source Tables</dt><dd><code>STOCK_STATS,STOCK_PRICE,STRATEGY_PORTFOLIO,STRATEGY_PORTFOLIO_BALANCE</code></dd><dt>Destination Table</dt><dd><code>STRATEGY_PORTFOLIO,STRATEGY_TRADE,STRATEGY_PORTFOLIO_BALANCE</code></dd></dl>
+    <p>The sources supply statistics, prices, previous holdings and previous cash balances. The destinations prepare and persist the holdings, trades and cash-balance output lists. Select this rule by name in a Strategy Runner; the strategy path supplies <code>strategyRunner</code> and <code>priceDate</code>.</p>
+    <ol start="3"><li>Add a rule item. Set Condition to <code>1 == 1</code>, paste the example into Then value, and use <code>null</code> for a no-op Else value. Click the field to open its larger editor, then <strong>Apply changes</strong>.</li><li>Use <strong>Preview JSON</strong> to review the configuration, then <strong>Save rule</strong>. The create path uses POST; editing an existing rule uses PUT.</li></ol>
+    <h3>Example: rank, compare and rebalance</h3>
+    <p>This example keeps stocks with <code>return1yr &gt; 7</code>, <code>return6m &gt; 10</code> and <code>dropPercentage &lt; 5</code>, then takes up to ten stocks with the highest one-year return.</p>
+    <figure class="rule-visual" aria-labelledby="selection-visual-title">
+      <figcaption id="selection-visual-title">A. Narrow the universe, then rank the survivors</figcaption>
+      <ol class="selection-flow">
+        <li><span class="flow-step-number">Start</span><strong>All stock statistics</strong><code>stockStatsList</code><span>One candidate record per ticker/date.</span></li>
+        <li><span class="flow-step-number">Filter 1</span><strong>1-year return &gt; 7</strong><code>return1yr &gt; 7</code><span>Keep only matching stocks. Exactly 7 is excluded.</span></li>
+        <li><span class="flow-step-number">Filter 2</span><strong>6-month return &gt; 10</strong><code>return6m &gt; 10</code><span>Apply this test only to Filter 1's survivors.</span></li>
+        <li><span class="flow-step-number">Filter 3</span><strong>Drop percentage &lt; 5</strong><code>dropPercentage &lt; 5</code><span>Apply this test only to Filter 2's survivors.</span></li>
+        <li class="flow-result"><span class="flow-step-number">Rank &amp; limit</span><strong>Highest 1-year returns</strong><code>topBy(..., &quot;return1yr&quot;, 10)</code><span>Sort descending and take up to 10.</span></li>
+      </ol>
+      <p class="visual-note">Every surviving stock passes all three tests. Each assignment replaces <code>topNStockStatsList</code> with the next, smaller list; ranking happens after filtering. Fewer than 10 stocks remain if fewer qualify.</p>
+    </figure>
+    <figure class="rule-visual" aria-labelledby="ticker-visual-title">
+      <figcaption id="ticker-visual-title">B. Compare the previous portfolio with the new target list</figcaption>
+      <div class="ticker-inputs">
+        <div class="ticker-source">
+          <strong>Previous portfolio snapshot</strong>
+          <code>strategyPortfolioList</code>
+          <span class="flow-down" aria-hidden="true">↓</span>
+          <span>Keep rows where <code>rebalanceDate == strategyRunner.lastCalibrationDate</code></span>
+          <span class="flow-down" aria-hidden="true">↓</span>
+          <code>extractField(..., &quot;ticker&quot;)</code>
+          <strong class="variable-name">existingTickers</strong>
+          <div class="ticker-chips" aria-label="Illustrative existing tickers"><span>AAA</span><span>BBB</span><span>CCC</span></div>
+        </div>
+        <div class="ticker-source">
+          <strong>New ranked selection</strong>
+          <code>topNStockStatsList</code>
+          <span class="flow-down" aria-hidden="true">↓</span>
+          <span>Use the surviving, highest-ranked stocks from diagram A.</span>
+          <span class="flow-down" aria-hidden="true">↓</span>
+          <code>extractField(..., &quot;ticker&quot;)</code>
+          <strong class="variable-name">incomingTickers</strong>
+          <div class="ticker-chips" aria-label="Illustrative incoming tickers"><span>BBB</span><span>CCC</span><span>DDD</span></div>
+        </div>
+      </div>
+      <div class="comparison-bridge"><span aria-hidden="true">↓</span><strong>Compare membership in the two ticker lists</strong><span aria-hidden="true">↓</span></div>
+      <div class="ticker-outcomes">
+        <div class="ticker-outcome outcome-new"><strong>New candidates</strong><code>newTickers = difference(incomingTickers, existingTickers)</code><p>In the target list, absent from previous holdings.</p><div class="ticker-chips"><span>DDD</span></div></div>
+        <div class="ticker-outcome outcome-retained"><strong>Retained tickers</strong><span>Present in both lists</span><p>Already held and still selected. No separate retained-list assignment is needed in this example.</p><div class="ticker-chips"><span>BBB</span><span>CCC</span></div></div>
+        <div class="ticker-outcome outcome-exit"><strong>Outgoing candidates</strong><code>outgoingTickers = difference(existingTickers, incomingTickers)</code><p>In previous holdings, absent from the target list.</p><div class="ticker-chips"><span>AAA</span></div></div>
+      </div>
+      <p class="visual-note"><strong>Illustrative symbols:</strong> AAA–DDD are examples, not actual stock selections. <code>incomingTickers</code> is the full target list, including retained tickers; it is not just the new buys. <code>difference(A, B)</code> keeps items in A that are not in B, so reversing the arguments changes the result.</p>
+      <p class="visual-note">These steps identify candidates. The later <code>rebalanceStrategyPortfolios</code> call handles execution using available prices and cash. On a first run with no previous calibration date, <code>existingTickers</code> is empty, so all selected tickers are new candidates.</p>
+    </figure>
+    <h4>Corresponding rule code</h4>
+    <pre><code>topNStockStatsList = filter(stockStatsList, &quot;return1yr&quot;, &quot;GreaterThan&quot;, 7);
+topNStockStatsList = filter(topNStockStatsList, &quot;return6m&quot;, &quot;GreaterThan&quot;, 10);
+topNStockStatsList = filter(topNStockStatsList, &quot;dropPercentage&quot;, &quot;LessThan&quot;, 5);
+topNStockStatsList = topBy(topNStockStatsList, &quot;return1yr&quot;, 10);
+
+existingTickers = extractField(
+    filter(strategyPortfolioList, &quot;rebalanceDate&quot;, &quot;equals&quot;, strategyRunner.lastCalibrationDate),
+    &quot;ticker&quot;
+);
+incomingTickers = extractField(topNStockStatsList, &quot;ticker&quot;);
+newTickers = difference(incomingTickers, existingTickers);
+outgoingTickers = difference(existingTickers, incomingTickers);
+
+logInfo(&quot;\n\n\n************** Rebalance Date = {} ************&quot;, [priceDate]);
+logInfo(&quot;Current Portfolio Tickers = {}&quot;, [existingTickers]);
+logInfo(&quot;Incoming Tickers          = {}&quot;, [incomingTickers]);
+logInfo(&quot;New Tickers               = {}&quot;, [newTickers]);
+logInfo(&quot;outgoing tickers          = {}&quot;, [outgoingTickers]);
+
+if (stockStatsList != null &amp;&amp; !stockStatsList.isEmpty()) {
+    rebalanceStrategyPortfolios(
+        topNStockStatsList,
+        stockPriceList,
+        strategyPortfolioList,
+        strategyTradeList,
+        strategyPortfolioBalanceList,
+        strategyRunner,
+        existingTickers,
+        incomingTickers,
+        newTickers,
+        outgoingTickers,
+        priceDate
+    );
+}</code></pre>
+    <h3>What each part does</h3>
+    <ol>
+      <li><code>filter</code> applies all three selection tests sequentially. <code>topBy</code> sorts eligible non-null numeric values descending and returns at most the requested count; it can return fewer than ten stocks.</li>
+      <li><code>existingTickers</code> uses holdings from <code>strategyRunner.lastCalibrationDate</code>, the previous rebalance snapshot. On the first run, a null last-calibration date yields no matches.</li>
+      <li><code>incomingTickers</code> is the desired target universe, including retained names. <code>newTickers</code> contains target names absent from existing holdings. <code>outgoingTickers</code> contains current names absent from the target universe.</li>
+      <li><code>logInfo</code> writes the selection and date to processor logs. The second argument is a list of values for the <code>{}</code> placeholders.</li>
+      <li><code>rebalanceStrategyPortfolios</code> plans exits, combines sale proceeds with previous cash (or Initial fund for the first run), allocates purchases among eligible new tickers, and carries retained or unsold holdings into the new snapshot. It records buy/sell values and remaining cash and updates <code>lastCalibrationDate</code>. It requires a positive date-matched <code>ltp</code>; missing sell prices leave pending exits.</li>
+    </ol>
+    <p>All context lists must be initialized by the source/destination mappings before this action runs. The example's final <code>if</code> skips rebalancing when the statistics list is empty; it does not protect earlier filters from a missing list. If your context can omit the list, guard the entire script before its first filter. An empty selected candidate list with nonempty source statistics can still lead to selling existing holdings.</p>
+    <h3>Rule context used by the example</h3>
+    <div class="table-wrap"><table><thead><tr><th scope="col">Variable</th><th scope="col">Purpose</th></tr></thead><tbody>
+      <tr><td><code>stockStatsList</code></td><td>Candidate ticker statistics for the processing date and universe.</td></tr>
+      <tr><td><code>stockPriceList</code></td><td>Prices used to match each ticker's execution-date LTP.</td></tr>
+      <tr><td><code>strategyPortfolioList</code></td><td>Portfolio history supplied to the rule; the helper replaces it with the new rebalance snapshot.</td></tr>
+      <tr><td><code>strategyTradeList</code></td><td>Buy and sell trades written by the rebalance helper.</td></tr>
+      <tr><td><code>strategyPortfolioBalanceList</code></td><td>Prior balance records and newly recorded remaining cash, buy value and sell value.</td></tr>
+      <tr><td><code>strategyRunner</code></td><td>Saved runner configuration and last-calibration date.</td></tr>
+      <tr><td><code>priceDate</code></td><td>The processing/trading date supplied by the strategy execution loop; passed as the rebalance date.</td></tr>
+    </tbody></table></div>
+    <h3 id="rule-function-reference">Complete RuleFunctions reference</h3>
+    <p>All 21 public functions currently declared in <code>RuleFunctions.java</code> are listed below. Open a function for its signature, behavior and example. Field names are case-sensitive. Unless noted, pass initialized lists and valid field names.</p>
+<aside class="help-note"><strong>Java helper versus callable rule function.</strong> The engine currently registers 17 of these functions as bare MVEL calls. The four marked <em>Java helper only</em> are not registered in <code>RuleEngineService.createParserConfiguration()</code>. Their examples illustrate Java/helper usage; they cannot be pasted as bare function calls into a rule until the backend registers them. Documentation does not change registration.</aside>
+<nav class="function-index" aria-label="Rule function index"><a href="#function-topBy">topBy</a> <a href="#function-sort">sort</a> <a href="#function-difference">difference</a> <a href="#function-intersection">intersection</a> <a href="#function-union">union</a> <a href="#function-symetricDifference">symetricDifference</a> <a href="#function-subtractList">subtractList (legacy)</a> <a href="#function-filter">filter</a> <a href="#function-filterByField">filterByField</a> <a href="#function-filterByMatchingField">filterByMatchingField</a> <a href="#function-filterByMatchingFields">filterByMatchingFields</a> <a href="#function-mapBy">mapBy</a> <a href="#function-extractField">extractField</a> <a href="#function-logInfo">logInfo</a> <a href="#function-logWarn">logWarn</a> <a href="#function-logTrace">logTrace</a> <a href="#function-parseDate_ddMonyyyy">parseDate_ddMonyyyy</a> <a href="#function-toBigDecimal">toBigDecimal</a> <a href="#function-toLong">toLong</a> <a href="#function-findNewStockStats">findNewStockStats</a> <a href="#function-findPortfoliosToRedeem">findPortfoliosToRedeem</a> <a href="#function-createStrategyTrade">createStrategyTrade</a> <a href="#function-createStrategyPortfolio">createStrategyPortfolio</a> <a href="#function-rebalanceStrategyPortfolios">rebalanceStrategyPortfolios</a> <a href="#function-rebalanceStrategyPortfoliosAllOps">rebalanceStrategyPortfoliosAllOps</a></nav>
+<h4>Selection, comparison and lists</h4>
+<details id="function-topBy" class="function-reference"><summary><code>topBy</code><span class="function-availability">Available in rules</span></summary><div class="function-body"><p class="function-signature"><code>topBy(items, field, count)</code></p><p>Returns a new list with the highest numeric field values first, capped at count. Null items and null field values are omitted. A nonpositive count returns an empty list; the input list is not reordered.</p><pre><code>best = topBy(stockStatsList, &quot;return1yr&quot;, 10);</code></pre></div></details>
+<details id="function-sort" class="function-reference"><summary><code>sort</code><span class="function-availability">Available in rules</span></summary><div class="function-body"><p class="function-signature"><code>sort(items, field[, order])</code></p><p>Returns a sorted copy. Order is &quot;asc&quot; or &quot;desc&quot; (default), case-insensitive; supply at most one order. Null items/field values sort last in both directions. Supports numbers and compatible Comparable values such as strings or LocalDate.</p><pre><code>ascending = sort(stockStatsList, &quot;return1yr&quot;, &quot;asc&quot;);
+descending = sort(stockStatsList, &quot;return1yr&quot;);</code></pre></div></details>
+<details id="function-difference" class="function-reference"><summary><code>difference</code><span class="function-availability">Available in rules</span></summary><div class="function-body"><p class="function-signature"><code>difference(listA, listB[, field])</code></p><p>Returns entries from A with keys absent from B. All four set helpers compare the items themselves when the field is omitted. With a field, they compare field values and return the original objects. Results keep the first occurrence of each key.</p><pre><code>newTickers = difference(incomingTickers, existingTickers);
+newStocks = difference(stockStatsList, existingStockStatsList, 'ticker');</code></pre></div></details>
+<details id="function-intersection" class="function-reference"><summary><code>intersection</code><span class="function-availability">Available in rules</span></summary><div class="function-body"><p class="function-signature"><code>intersection(listA, listB[, field])</code></p><p>Returns entries from A whose keys also appear in B, in A's order.</p><pre><code>retainedTickers = intersection(existingTickers, incomingTickers);</code></pre></div></details>
+<details id="function-union" class="function-reference"><summary><code>union</code><span class="function-availability">Available in rules</span></summary><div class="function-body"><p class="function-signature"><code>union(listA, listB[, field])</code></p><p>Returns unique entries from A followed by entries with new keys from B.</p><pre><code>allTickers = union(existingTickers, incomingTickers);</code></pre></div></details>
+<details id="function-symetricDifference" class="function-reference"><summary><code>symetricDifference</code><span class="function-availability">Available in rules</span></summary><div class="function-body"><p class="function-signature"><code>symetricDifference(listA, listB[, field])</code></p><p>Returns entries whose keys appear in exactly one list, with entries from A before entries from B.</p><pre><code>changedTickers = symetricDifference(existingTickers, incomingTickers);</code></pre></div></details>
+<details id="function-subtractList" class="function-reference"><summary><code>subtractList</code><span class="function-availability">Available in rules</span></summary><div class="function-body"><p class="function-signature"><code>subtractList(listA, listB)</code></p><p>Returns items from listA that are absent from listB. Preserves the order and repeated occurrences of surviving items in listA; it does not deduplicate. Both lists must be supplied.</p><pre><code>newTickers = subtractList(incomingTickers, existingTickers);
+outgoingTickers = subtractList(existingTickers, incomingTickers);</code></pre></div></details>
+<details id="function-filter" class="function-reference"><summary><code>filter</code><span class="function-availability">Available in rules</span></summary><div class="function-body"><p class="function-signature"><code>filter(items, field, operator, value)</code></p><p>Compares each item field to one fixed value. Supports numbers, strings and LocalDate; string thresholds permit only equality/inequality. Null items are skipped and null comparison values return an empty list. Use actual LocalDate values for ordered date comparisons.</p><pre><code>eligible = filter(stockStatsList, &quot;return1yr&quot;, &quot;GreaterThan&quot;, 7);
+previous = filter(strategyPortfolioList, &quot;rebalanceDate&quot;, &quot;Equals&quot;, strategyRunner.lastCalibrationDate);</code></pre></div></details>
+<details id="function-filterByField" class="function-reference"><summary><code>filterByField</code><span class="function-availability">Available in rules</span></summary><div class="function-body"><p class="function-signature"><code>filterByField(items, field, operator, compareField)</code></p><p>Compares two fields on the same record, keeping records that pass. This is different from filter, which compares against a fixed value. Current field-comparison helpers compare numbers and strings; strings support only equality/inequality. Null or unsupported comparison values do not match.</p><pre><code>aboveLongAverage = filterByField(stockStatsList, &quot;dma50&quot;, &quot;GreaterThan&quot;, &quot;dma200&quot;);</code></pre></div></details>
+<details id="function-filterByMatchingField" class="function-reference"><summary><code>filterByMatchingField</code><span class="function-availability">Available in rules</span></summary><div class="function-body"><p class="function-signature"><code>filterByMatchingField(stockStats, stockPrices, field, operator, compareField)</code></p><p>Matches a StockStats record with a StockPrice record using both ticker and priceDate, then compares the statistics field to the matched price field. Returns matching StockStats records. Unmatched records are omitted. Duplicate comparison rows for a ticker/date key cause an error.</p><pre><code>aboveDma50 = filterByMatchingField(
+    stockStatsList, stockPriceList, &quot;dma50&quot;, &quot;LessThan&quot;, &quot;ltp&quot;
+);</code></pre></div></details>
+<details id="function-filterByMatchingFields" class="function-reference"><summary><code>filterByMatchingFields</code><span class="function-availability">Available in rules</span></summary><div class="function-body"><p class="function-signature"><code>filterByMatchingFields(items, comparisonItems, matchFields, field, operator, compareField)</code></p><p>Generic join-and-compare: build a comparison lookup using the same nonempty list of key-field names on each list. Keep items whose matching comparison row passes the field test. Incomplete/null match keys are ignored; duplicate non-null comparison keys throw an error. Comparison values support numbers and strings, not ordered LocalDate comparisons.</p><pre><code>aboveDma200 = filterByMatchingFields(
+    stockStatsList, stockPriceList, [&quot;ticker&quot;, &quot;priceDate&quot;],
+    &quot;dma200&quot;, &quot;LessThan&quot;, &quot;ltp&quot;
+);</code></pre></div></details>
+<details id="function-mapBy" class="function-reference"><summary><code>mapBy</code><span class="function-availability">Available in rules</span></summary><div class="function-body"><p class="function-signature"><code>mapBy(items, field)</code></p><p>Returns a map keyed by a field. Null items and null keys are skipped. A later record replaces an earlier record with the same key, so use a date-specific list if each ticker has several price records.</p><pre><code>pricesForDate = filter(stockPriceList, &quot;priceDate&quot;, &quot;Equals&quot;, priceDate);
+pricesByTicker = mapBy(pricesForDate, &quot;ticker&quot;);</code></pre></div></details>
+<details id="function-extractField" class="function-reference"><summary><code>extractField</code><span class="function-availability">Available in rules</span></summary><div class="function-body"><p class="function-signature"><code>extractField(items, field)</code></p><p>Returns a list of non-null field values in source order. Null input produces an empty list; null records/fields are skipped. Values are not deduplicated.</p><pre><code>incomingTickers = extractField(topNStockStatsList, &quot;ticker&quot;);</code></pre></div></details>
+<h4>Logging and conversions</h4>
+<details id="function-logInfo" class="function-reference"><summary><code>logInfo</code><span class="function-availability">Available in rules</span></summary><div class="function-body"><p class="function-signature"><code>logInfo(message, args)</code></p><p>Logs an informational message. Pass a list of values corresponding to SLF4J {} placeholders. Returns no value.</p><pre><code>logInfo(&quot;Rebalance date = {}, selected = {}&quot;, [priceDate, incomingTickers]);</code></pre></div></details>
+<details id="function-logWarn" class="function-reference"><summary><code>logWarn</code><span class="function-availability">Available in rules</span></summary><div class="function-body"><p class="function-signature"><code>logWarn(message, args)</code></p><p>Logs a warning with the same placeholder/list convention as logInfo. Returns no value.</p><pre><code>logWarn(&quot;No eligible tickers for {}&quot;, [priceDate]);</code></pre></div></details>
+<details id="function-logTrace" class="function-reference"><summary><code>logTrace</code><span class="function-availability">Available in rules</span></summary><div class="function-body"><p class="function-signature"><code>logTrace(message, args)</code></p><p>Writes a trace-level diagnostic. The configured logging level must enable TRACE for the message to appear. Returns no value.</p><pre><code>logTrace(&quot;Candidate count = {}&quot;, [topNStockStatsList.size()]);</code></pre></div></details>
+<details id="function-parseDate_ddMonyyyy" class="function-reference"><summary><code>parseDate_ddMonyyyy</code><span class="function-availability">Available in rules</span></summary><div class="function-body"><p class="function-signature"><code>parseDate_ddMonyyyy(value)</code></p><p>Parses an English date in dd-MMM-yyyy format into LocalDate. Null input returns null; a blank, malformed or unparseable date causes a parsing error. The Java formatter constant is DF_DDMMMYYYY.</p><pre><code>parsedDate = parseDate_ddMonyyyy(&quot;19-Jan-2026&quot;);</code></pre></div></details>
+<details id="function-toBigDecimal" class="function-reference"><summary><code>toBigDecimal</code><span class="function-availability">Available in rules</span></summary><div class="function-body"><p class="function-signature"><code>toBigDecimal(value)</code></p><p>Converts a trimmed numeric string into BigDecimal. Null or blank input returns null; invalid numeric text throws an error. Use a plain decimal string without grouping commas.</p><pre><code>amount = toBigDecimal(&quot;100000.25&quot;);</code></pre></div></details>
+<details id="function-toLong" class="function-reference"><summary><code>toLong</code><span class="function-availability">Available in rules</span></summary><div class="function-body"><p class="function-signature"><code>toLong(value)</code></p><p>Converts a trimmed whole-number string into Long. Null or blank input returns null. Fractional values, invalid text and values outside the Long range throw an error.</p><pre><code>tradeCount = toLong(&quot;1200&quot;);</code></pre></div></details>
+<h4>Portfolio helpers</h4>
+<details id="function-findNewStockStats" class="function-reference"><summary><code>findNewStockStats</code><span class="function-availability">Java helper only</span></summary><div class="function-body"><p class="function-signature"><code>findNewStockStats(stockStatsList, portfolioList)</code></p><p>Returns StockStats records whose ticker is absent from the supplied portfolio list. Null statistics records and null tickers are skipped. It checks every supplied portfolio record, so restrict portfolioList to the previous rebalance snapshot first.</p><p class="function-registration">Not registered as a bare MVEL function in the current engine.</p><pre><code>newStats = findNewStockStats(topNStockStatsList, previousPortfolio);</code></pre></div></details>
+<details id="function-findPortfoliosToRedeem" class="function-reference"><summary><code>findPortfoliosToRedeem</code><span class="function-availability">Java helper only</span></summary><div class="function-body"><p class="function-signature"><code>findPortfoliosToRedeem(portfolioList, stockStatsList)</code></p><p>Returns portfolio records whose ticker is absent from the supplied statistics selection. Null portfolio records and null tickers are skipped. This identifies candidates only; it does not sell anything or persist changes.</p><p class="function-registration">Not registered as a bare MVEL function in the current engine.</p><pre><code>toRedeem = findPortfoliosToRedeem(previousPortfolio, topNStockStatsList);</code></pre></div></details>
+<details id="function-createStrategyTrade" class="function-reference"><summary><code>createStrategyTrade</code><span class="function-availability">Java helper only</span></summary><div class="function-body"><p class="function-signature"><code>createStrategyTrade(stockPrice, quantity, tradeType, strategyRunner)</code></p><p>Constructs a StrategyTrade using the price ticker, LTP and priceDate, numeric quantity, runner ID and supplied type (for example Buy or Sell). Does not append to a list or persist it. Supply non-null price, quantity and runner.</p><p class="function-registration">Not registered as a bare MVEL function in the current engine.</p><pre><code>trade = createStrategyTrade(stockPrice, 5, &quot;Buy&quot;, strategyRunner);
+strategyTradeList.add(trade);</code></pre></div></details>
+<details id="function-createStrategyPortfolio" class="function-reference"><summary><code>createStrategyPortfolio</code><span class="function-availability">Java helper only</span></summary><div class="function-body"><p class="function-signature"><code>createStrategyPortfolio(stockPrice, quantity, strategyRunner, strategyPortfolio)</code></p><p>Constructs a new StrategyPortfolio. With a null existing portfolio, ticker/LTP/priceDate come from stockPrice and quantity from the argument. With an existing portfolio, it copies its ticker, quantity, averagePrice and executionDate instead; it uses the supplied runner ID. The helper does not set rebalanceDate or preserve the record ID, and does not append or persist the result.</p><p class="function-registration">Not registered as a bare MVEL function in the current engine.</p><pre><code>holding = createStrategyPortfolio(stockPrice, 5, strategyRunner, null);
+holding.rebalanceDate = priceDate;
+strategyPortfolioList.add(holding);</code></pre></div></details>
+<details id="function-rebalanceStrategyPortfolios" class="function-reference"><summary><code>rebalanceStrategyPortfolios</code><span class="function-availability">Available in rules</span></summary><div class="function-body"><p class="function-signature"><code>rebalanceStrategyPortfolios(newStockStatsList, stockPriceList, strategyPortfolioList, strategyTradeList, strategyPortfolioBalanceList, strategyRunner, currentPortfolioTickers, incomingTickers, newPortfolioTickers, exitingTickers, rebalanceDate[, maxAllocationPercentage])</code></p><p>The optional final percentage caps each new purchase at that share of the cash available at the start of purchases, after executed sells. For DP, pass 20 to cap each new stock at 20%. The default is 100%. It reads previous holdings at lastCalibrationDate, uses positive LTP prices matching the rebalance date, plans exits and new purchases from available cash, retains unsold holdings, records cash/buy/sell values and updates lastCalibrationDate. It clears/replaces the supplied holdings and trade lists and appends a balance record. Context persistence happens through the rule destinations. The current implementation derives current holdings itself; currentPortfolioTickers and incomingTickers remain signature arguments but are not read directly.</p><pre><code>rebalanceStrategyPortfolios(
+    topNStockStatsList, stockPriceList, strategyPortfolioList,
+    strategyTradeList, strategyPortfolioBalanceList, strategyRunner,
+    existingTickers, incomingTickers, newTickers, outgoingTickers, priceDate
+);</code></pre></div></details>
+<details id="function-rebalanceStrategyPortfoliosAllOps" class="function-reference"><summary><code>rebalanceStrategyPortfoliosAllOps</code><span class="function-availability">Available in rules</span></summary><div class="function-body"><p class="function-signature"><code>rebalanceStrategyPortfoliosAllOps(newStockStatsList, stockPriceList, strategyPortfolioList, strategyTradeList, strategyPortfolioBalanceList, strategyRunner, priceDate)</code></p><p>Alternative seven-argument implementation that derives current, incoming, new and exiting ticker sets internally. It clears/replaces portfolio and trade lists, appends a balance record and updates lastCalibrationDate. It is a separate implementation, not a wrapper around rebalanceStrategyPortfolios. Its price map is keyed only by ticker and rejects duplicate tickers: pass one appropriate price record per ticker. It does not apply the primary helper’s exact-date/positive-price screening or populate sellValue/buyValue in the balance builder. Do not call both rebalancers for the same step.</p><pre><code>rebalanceStrategyPortfoliosAllOps(
+    topNStockStatsList, pricesForDate, strategyPortfolioList,
+    strategyTradeList, strategyPortfolioBalanceList, strategyRunner, priceDate
+);</code></pre></div></details>
+<p>The public formatter constant <code>DF_DDMMMYYYY</code> uses <code>dd-MMM-yyyy</code> with English month names. It is a Java constant, not a separately registered MVEL function; use <code>parseDate_ddMonyyyy</code> for date conversion.</p>
+    <h4>Filter operators and comparison types</h4>
+    <p>Supported filter operators: <code>Equals</code> / <code>==</code>, <code>NotEquals</code> / <code>!=</code>, <code>GreaterThan</code> / <code>&gt;</code>, <code>LessThan</code> / <code>&lt;</code>, <code>GreaterThanOrEqual</code> / <code>&gt;=</code>, and <code>LessThanOrEqual</code> / <code>&lt;=</code>. Operator names are case-insensitive. The field-comparison helpers also accept <code>LesserThan</code> as an alias for <code>LessThan</code>; the fixed-value <code>filter</code> does not. Fixed-value <code>filter</code> supports numbers and LocalDate values; the field-to-field helpers currently compare numbers and strings only. Strings support equality/inequality. A null comparison value produces an empty result.</p>
+    <p>Check the rule name, source/destination names, list availability, date-matched prices, field spelling and stored numeric units when debugging. Previewing JSON does not execute or validate MVEL; run a chosen period and inspect processor logs to check behavior.</p>
+  </section>
+</main>
+</body>
+</html>

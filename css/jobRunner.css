@@ -1,0 +1,41 @@
+:root { font-family: system-ui, -apple-system, Segoe UI, sans-serif; color: #202733; background: #f4f6f9; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+header { background: #172b4d; color: white; padding: 18px 24px; }
+header h1 { margin: 0; font-size: 1.35rem; }
+main { max-width: 1100px; margin: 24px auto; padding: 0 16px 40px; }
+.panel { background: white; border: 1px solid #dfe4ec; border-radius: 10px; padding: 20px; margin-bottom: 18px; box-shadow: 0 2px 5px #182b4d0a; }
+h2 { font-size: 1.05rem; margin: 0 0 16px; }
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+label { font-size: .9rem; font-weight: 650; }
+input, select, textarea { width: 100%; border: 1px solid #c7ced9; border-radius: 6px; padding: 9px 10px; font: inherit; background: white; }
+textarea { resize: vertical; min-height: 74px; }
+textarea.code { min-height: 250px; font: 13px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; tab-size: 2; }
+.toolbar { display: flex; gap: 9px; flex-wrap: wrap; align-items: end; }
+button { border: 0; border-radius: 6px; padding: 10px 14px; font: inherit; font-weight: 650; cursor: pointer; background: #e8edf5; color: #172b4d; }
+button.primary { background: #1769aa; color: white; }
+button.danger { background: #fff0f0; color: #a12626; }
+button:disabled { opacity: .55; cursor: wait; }
+.muted { color: #667085; font-size: .88rem; }
+.required { color: #b42318; }
+#status { display: none; padding: 12px 14px; border-radius: 7px; margin-bottom: 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
+#status.success { display: block; color: #14532d; background: #dcfce7; }
+#status.error { display: block; color: #991b1b; background: #fee2e2; }
+#status.info { display: block; color: #1e40af; background: #dbeafe; }
+
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+th, td { border: 1px solid #dfe4ec; padding: 9px 10px; text-align: left; vertical-align: top; }
+th { background: #eef2f7; color: #475467; white-space: nowrap; }
+tbody tr:hover { background: #f8fafc; }
+td.actions { white-space: nowrap; }
+td.actions button { padding: 6px 9px; margin-right: 4px; }
+.empty { text-align: center; color: #667085; padding: 18px; }
+@media (max-width: 720px) {
+  .grid, .api-grid { grid-template-columns: 1fr; }
+  .toolbar > .field { width: 100% !important; }
+}
+
+.run-date { min-width: 150px; }
+.run-tickers { min-width: 180px; }

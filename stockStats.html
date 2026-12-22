@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stock Stats Viewer</title>
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <link rel="stylesheet" href="css/stockStats.css">
+  <link rel="stylesheet" href="css/app.css">
+  <script src="js/config.js"></script>
+  <script src="js/app.js?v=20261210-1"></script>
+</head>
+<body>
+<header><h1>Stock Stats Viewer</h1></header>
+<main>
+  <div id="status" role="status" aria-live="polite"></div>
+
+  <section class="panel">
+    <h2>Stock Stats filter</h2>
+    <div class="toolbar">
+      <div class="field date-field">
+        <label for="priceDate">Price Date</label>
+        <input id="priceDate" type="date">
+      </div>
+      <button id="fetchBtn" class="primary" type="button">Fetch Records</button>
+      <div class="field search-field">
+        <label for="tickerSearch">Search Ticker</label>
+        <input id="tickerSearch" type="search" placeholder="Enter ticker">
+      </div>
+      <button id="clearSearchBtn" type="button">Clear Search</button>
+    </div>
+    <p class="muted panel-note">Choose a price date and fetch the StockStats records from the configured backend API.</p>
+  </section>
+
+  <section class="panel">
+    <div class="toolbar toolbar-spread">
+      <h2 class="heading-flush">Visible columns</h2>
+      <div class="toolbar">
+        <button id="selectAllBtn" type="button">Select All</button>
+        <button id="defaultColumnsBtn" type="button">Default Columns</button>
+      </div>
+    </div>
+    <div id="columnOptions" class="column-options"></div>
+  </section>
+
+  <section class="panel">
+    <div class="table-heading">
+      <h2>Stock Stats records</h2>
+      <span id="recordCount" class="summary">No records loaded</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr id="tableHeader"></tr></thead>
+        <tbody id="tableBody">
+          <tr><td class="empty" colspan="13">Select a date and click Fetch Records.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="muted panel-note">Click a column heading to sort. Click it again to reverse the sort order.</p>
+  </section>
+
+
+</main>
+
+<script src="js/stockStats.js?v=20261222-1"></script>
+</body>
+</html>

@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rule Engine Editor</title>
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <link rel="stylesheet" href="css/ruleEngine.css">
+  <link rel="stylesheet" href="css/app.css">
+  <script src="js/config.js"></script>
+  <script src="js/app.js?v=20261210-1"></script>
+</head>
+<body>
+<header><h1>Rule Engine Editor</h1></header>
+<main>
+  <div id="status" role="status" aria-live="polite"></div>
+
+  <section class="panel">
+    <h2>Find or create a rule</h2>
+    <div class="toolbar">
+      <div class="field lookup-field">
+        <label for="ruleSearch">Search rules</label>
+        <input id="ruleSearch" type="search" placeholder="Name, type or description" aria-controls="ruleRows">
+      </div>
+      <button id="newBtn" type="button">New rule</button>
+      <button id="refreshRulesBtn" type="button">Refresh list</button>
+      <span class="muted">Select Edit to open a rule.</span>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="toolbar toolbar-between"><h2>Available rules</h2><span id="ruleCount" aria-live="polite" class="muted"></span></div>
+    <div class="table-wrap"><table><thead><tr>
+      <th scope="col"><button type="button" data-rule-sort="name">Name ↕</button></th>
+      <th scope="col"><button type="button" data-rule-sort="type">Type ↕</button></th>
+      <th>Description</th><th>Action</th></tr></thead><tbody id="ruleRows"></tbody></table></div>
+  </section>
+
+  <section class="panel">
+    <h2>Rule details</h2>
+    <input type="hidden" id="ruleId">
+    <div class="grid">
+      <div class="field"><label for="ruleName">Name</label><input id="ruleName" required value="BSP Loader"></div>
+      <div class="field"><label for="ruleType">Type</label><input id="ruleType" required value="LOADER" placeholder="e.g. LOADER"></div>
+      <div class="field"><label for="ruleDescription">Description</label><input id="ruleDescription" value="BSP Loader"></div>
+      <div class="field"><label for="ruleAlgoType">Algo Type</label><input id="ruleAlgoType" value="FROM_DATE"></div>
+      <div class="field"><label for="ruleSourceTables">Source Tables</label><input id="ruleSourceTables" value="LOAD_BSP_TICKER"></div>
+      <div class="field"><label for="ruleDestinationTable">Destination Table</label><input id="ruleDestinationTable" value="STOCK_PRICE"></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="item-head">
+      <div><h2 class="heading-compact">Rule items</h2><div class="muted">Each item has a condition, thenValue, and elseValue.</div></div>
+      <button id="addItemBtn" type="button">+ Add rule item</button>
+    </div>
+    <div class="worksheet-head"><span>#</span><span>Condition</span><span>Then value</span><span>Else value</span><span>Action</span></div>
+    <div id="ruleItems"></div>
+  </section>
+
+  <section class="panel">
+    <div class="toolbar">
+      <button id="saveBtn" class="primary" type="button">Save rule</button>
+      <button id="previewBtn" type="button">Preview JSON</button>
+      <span class="muted">Save changes to the selected rule or create a new rule.</span>
+    </div>
+    <div id="previewWrap" class="json-preview">
+      <label for="jsonPreview">Request JSON</label>
+      <textarea id="jsonPreview" class="code" readonly></textarea>
+      <div class="toolbar space-top-8"><button id="copyBtn" type="button">Copy JSON</button></div>
+    </div>
+  </section>
+
+
+</main>
+
+<div id="valueEditor" class="editor-overlay" role="dialog" aria-modal="true" aria-labelledby="editorTitle">
+  <div class="editor-dialog">
+    <div class="editor-head"><h2 id="editorTitle">Edit rule item field</h2><button type="button" id="closeEditorBtn">Close</button></div>
+    <p id="editorHelp" class="muted">Edit the selected field here. Apply changes to return them to the worksheet row.</p>
+    <textarea id="editorText" spellcheck="false"></textarea>
+    <div class="toolbar space-top-12"><button type="button" class="primary" id="applyEditorBtn">Apply changes</button><button type="button" id="cancelEditorBtn">Cancel</button></div>
+  </div>
+</div>
+
+<template id="itemTemplate">
+  <div class="rule-item">
+    <input type="hidden" class="item-id">
+    <input type="hidden" class="item-rule-id">
+    <div class="item-row">
+      <span class="item-number">Rule item 1</span>
+      <input class="cell item-condition" aria-label="Condition" placeholder="Condition, e.g. 1 == 1" title="Double-click to edit in pop-up">
+      <input class="cell value-cell item-then-preview" aria-label="Then value" placeholder="Click to edit then value" readonly title="Click or double-click to edit in pop-up">
+      <input class="cell value-cell item-else-preview" aria-label="Else value" placeholder="Click to edit else value" readonly title="Click or double-click to edit in pop-up">
+      <button type="button" class="danger remove-item">Remove</button>
+      <textarea class="item-data item-then"></textarea><textarea class="item-data item-else"></textarea>
+    </div>
+  </div>
+</template>
+
+<script src="js/ruleEngine.js?v=ff165aeac36d"></script>
+</body>
+</html>
